@@ -23,7 +23,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: { absolute: landing.title },
     description: landing.description,
-    keywords: [landing.keyword, ...landing.relatedKeywords, ...property.search.keywords.slice(0, 6)],
     alternates: { canonical: `/${landing.slug}` },
     openGraph: {
       type: "website",

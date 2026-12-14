@@ -1,12 +1,21 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { LandingPage } from "@/data/landings";
+import { landings } from "@/data/landings";
 import type { SiteContent } from "@/lib/content-types";
 import { InquiryForm } from "@/components/inquiry-form";
 import {
   linkifyArchitecture,
   partnerUrlsFromProperty,
 } from "@/components/linkify-architecture";
+import { absoluteUrl } from "@/lib/seo";
+
+/** Prefer a real caption; filename-like alts ("puda") don't describe the photo. */
+function imageAlt(alt: string, fallback: string) {
+  const text = alt.trim();
+  if (text.length >= 24 && text.includes(" ")) return text;
+  return fallback;
+}
 
 export function SeoLanding({
   landing,
@@ -20,14 +29,39 @@ export function SeoLanding({
   heroAlt: string;
 }) {
   const partners = partnerUrlsFromProperty(property);
+  const related = landings.filter(
+    (item) => item.slug !== landing.slug && item.slug !== "prodej-domu-vodice",
+  );
+  const breadcrumb = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: property.brand,
+        item: absoluteUrl("/"),
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: landing.h1,
+        item: absoluteUrl(`/${landing.slug}`),
+      },
+    ],
+  };
 
   return (
     <main id="obsah" className="atmosphere min-h-dvh pt-[4.5rem]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumb) }}
+      />
       <section className="relative isolate overflow-hidden">
         <div className="absolute inset-0 -z-10">
           <Image
             src={heroSrc}
-            alt={heroAlt}
+            alt={imageAlt(heroAlt, `${landing.h1} — ${property.brand}`)}
             fill
             priority
             sizes="(max-width: 768px) 100vw, 1400px"
@@ -79,14 +113,29 @@ export function SeoLanding({
                 <p key={p}>{linkifyArchitecture(p, partners)}</p>
               ))}
             </div>
-            <p className="mt-8 text-sm text-[var(--color-ink-soft)]">
-              Související hledání: {landing.relatedKeywords.join(" · ")}.
-            </p>
-            <p className="mt-4 text-sm">
-              <Link href="/" className="font-medium text-[var(--color-moss)] underline-offset-2 hover:underline">
-                ← Zpět na hlavní prezentaci Usedlost Vodice
-              </Link>
-            </p>
+            <nav className="mt-8" aria-label="Další stránky nabídky">
+              <p className="text-sm font-medium text-[var(--color-ink)]">Další stránky nabídky</p>
+              <ul className="mt-2 space-y-1 text-sm">
+                <li>
+                  <Link
+                    href="/"
+                    className="text-[var(--color-moss)] underline-offset-2 hover:underline"
+                  >
+                    Usedlost Vodice — hlavní prezentace domu
+                  </Link>
+                </li>
+                {related.map((item) => (
+                  <li key={item.slug}>
+                    <Link
+                      href={`/${item.slug}`}
+                      className="text-[var(--color-moss)] underline-offset-2 hover:underline"
+                    >
+                      {item.h1}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
           </div>
 
           <aside className="rounded-sm border border-[var(--color-line)] bg-[color-mix(in_oklab,var(--color-paper)_70%,white)] p-5 sm:p-6">
